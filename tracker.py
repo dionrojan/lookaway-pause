@@ -1,6 +1,7 @@
 """Webcam capture and MediaPipe FaceLandmarker head-pose tracking."""
 
 from pathlib import Path
+import sys
 import time
 
 import cv2
@@ -8,7 +9,8 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
-MODEL_PATH = Path(__file__).parent / "face_landmarker.task"
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+MODEL_PATH = BASE_DIR / "face_landmarker.task"
 
 
 class FaceTracker:
