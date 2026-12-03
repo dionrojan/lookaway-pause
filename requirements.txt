@@ -1,4 +1,4 @@
 opencv-python
 mediapipe
 pillow
-winsdk; sys_platform == "win32"
+winrt-Windows.Media.Control; sys_platform == "win32"

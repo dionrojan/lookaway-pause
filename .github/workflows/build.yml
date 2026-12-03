@@ -26,8 +26,7 @@ jobs:
 
       - name: Build LookAwayPause.exe
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name LookAwayPause --add-data "face_landmarker.task;." --collect-all mediapipe app.py
-
+          pyinstaller --noconfirm --onefile --windowed --name LookAwayPause --add-data "face_landmarker.task;." --collect-all mediapipe --collect-all winrt --collect-all winrt.windows --hidden-import winrt.windows.media.control app.py
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
         with:

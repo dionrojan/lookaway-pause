@@ -36,7 +36,7 @@ def _run_win(coro, default=None):
 
 
 async def _win_get_session():
-    from winsdk.windows.media.control import (
+    from winrt.windows.media.control import(
         GlobalSystemMediaTransportControlsSessionManager as MediaManager,
     )
 
@@ -45,7 +45,7 @@ async def _win_get_session():
 
 
 async def _win_status() -> str:
-    from winsdk.windows.media.control import (
+    from winrt.windows.media.control import (
         GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlaybackStatus,
     )
 
