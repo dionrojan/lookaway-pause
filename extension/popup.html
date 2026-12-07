@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LookAway Pause</title>
+  <style>
+    body {
+      width: 300px;
+      margin: 0;
+      padding: 12px;
+      font-family: system-ui, sans-serif;
+      background: #303841;
+      color: #EFE8DD;
+    }
+    .card {
+      background: #3A434E;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+    .preview-box {
+      background: #242A31;
+      border: 2px solid #4A5460;
+      border-radius: 8px;
+      height: 160px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 12px;
+      color: #A8B2BD;
+      text-align: center;
+      padding: 6px;
+    }
+    .preview-box.watching { border-color: #76ABAE; }
+    .preview-box.away { border-color: #E6B800; }
+    .preview-box.paused { border-color: #FF5722; }
+    .preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+    .status-box {
+      background: #2B323B;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #EFE8DD;
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+    }
+    button:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    button:active:not(:disabled) {
+      transform: translateY(2px) scale(0.97);
+      filter: brightness(0.9);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    #toggleBtn {
+      width: 100%;
+      margin-bottom: 8px;
+      background: #4A5460;
+    }
+    #toggleBtn.active {
+      background: #76ABAE;
+      color: #242A31;
+    }
+    #pauseBtn { background: #FF5722; }
+    #playBtn { background: #76ABAE; color: #242A31; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>LOOKAWAY PAUSE</h2>
+    <div id="previewBox" class="preview-box">
+      <span id="previewPlaceholder">Camera Preview Off</span>
+      <img id="previewImg" alt="Camera preview" style="display: none;" />
+    </div>
+    <div class="status-box">
+      <div>Tracker: <strong id="trackingText">INACTIVE</strong></div>
+      <div>Pose: <strong id="poseText">Pitch: --° | Yaw: --°</strong></div>
+      <div>Video: <strong id="statusText">Checking...</strong></div>
+    </div>
+    <button id="toggleBtn">Activate Tracking</button>
+    <div class="btn-row">
+      <button id="pauseBtn">Pause (-2s)</button>
+      <button id="playBtn">Play</button>
+    </div>
+  </div>
+
+  <!-- Chrome/Firefox MV3 requires JS to be in a separate file, not inline -->
+  <script src="popup.js"></script>
+</body>
+</html>

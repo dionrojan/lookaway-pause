@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LookAway Pause — Tracker</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #303841;
+      color: #EFE8DD;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #3A434E;
+      padding: 20px 24px;
+      border-radius: 12px;
+      width: 360px;
+      text-align: center;
+    }
+    .status {
+      background: #2B323B;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    video {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    canvas {
+      width: 100%;
+      border-radius: 8px;
+      background: #242A31;
+    }
+    button {
+      display: none;
+      margin-top: 12px;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #76ABAE;
+      color: #242A31;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3>LOOKAWAY PAUSE TRACKER</h3>
+    <div class="status">
+      <div id="stateText">Starting webcam & model...</div>
+      <div id="angleText">Pitch: --° | Yaw: --°</div>
+      <div id="debugText">Keep this pinned tab open while tracking.</div>
+    </div>
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="previewCanvas" width="320" height="240"></canvas>
+    <button id="retryBtn">Allow Camera & Retry</button>
+  </div>
+  <script type="module" src="offscreen.js"></script>
+</body>
+</html>

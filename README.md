@@ -44,19 +44,19 @@ cd lookaway-pause
 
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r desktop/requirements.txt
 ```
 
 **Windows (PowerShell):**
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r desktop/requirements.txt
 ```
 
 ### 3. Launch the app
 ```bash
-python app.py
+python desktop/app.py
 ```
 
 ---
@@ -65,13 +65,16 @@ python app.py
 
 ```text
 lookaway-pause/
-├── app.py                  # Tkinter desktop UI and state loop
-├── tracker.py              # OpenCV webcam capture + MediaPipe FaceLandmarker
-├── media_control.py        # OS-specific playback control (playerctl / WinRT)
-├── face_landmarker.task    # Pre-trained MediaPipe Face Landmarker model
-├── requirements.txt        # Python dependencies
+├── desktop/
+│   ├── app.py                  # Tkinter desktop UI and state loop
+│   ├── tracker.py              # OpenCV webcam capture + MediaPipe FaceLandmarker
+│   ├── media_control.py        # OS-specific playback control (playerctl / WinRT)
+│   ├── face_landmarker.task    # Pre-trained MediaPipe Face Landmarker model
+│   └── requirements.txt        # Python dependencies
+├── extension/
+│   └── manifest.json           # Browser Extension (Manifest V3) — in progress
 └── .github/workflows/
-    └── build.yml           # Automated Windows EXE build & tag-based Releases
+    └── build.yml               # Automated Windows EXE build & tag-based Releases
 ```
 
 ---
