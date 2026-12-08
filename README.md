@@ -11,7 +11,7 @@ All webcam processing runs **100% locally** on your machine—no images or video
 - **Head-Pose Attention Detection**: Tracks face presence and 3D head pitch/yaw locally using MediaPipe `FaceLandmarker` (CPU-friendly, no GPU required).
 - **Dwell Timer**: Waits for a configurable delay (default `1.0s`) before pausing so normal blinks or quick glances don't interrupt playback.
 - **Auto-Rewind & Optional Auto-Resume**: Rewinds playback (default `2s`) when pausing so you don't miss subtitle lines, and respects manual pauses.
-- **Dark Theme Desktop UI**: Built with Tkinter featuring live status, optional webcam preview toggle, and calibration sliders (`away_delay`, `rewind_sec`, `max_pitch`, `max_yaw`).
+- **Modern Dark Theme Desktop UI**: Built with PySide6 (Qt 6) featuring rounded cards, Tracker/Settings tabs, Mini View mode, live status, optional webcam preview toggle, and calibration sliders (`away_delay`, `rewind_sec`, `max_pitch`, `max_yaw`).
 - **Cross-Platform Media Control**:
   - **Linux**: Controls any MPRIS2-compatible player (Chrome, Firefox, VLC, MPV) via `playerctl`.
   - **Windows**: Controls system-wide media sessions via WinRT (`winrt-Windows.Media.Control`).
@@ -38,9 +38,9 @@ cd lookaway-pause
 
 **Linux (Fedora / Ubuntu / Debian):**
 ```bash
-# Make sure playerctl and tkinter are installed
-# Fedora: sudo dnf install playerctl python3-tkinter
-# Ubuntu/Debian: sudo apt install playerctl python3-tk
+# Make sure playerctl is installed
+# Fedora: sudo dnf install playerctl
+# Ubuntu/Debian: sudo apt install playerctl
 
 python3 -m venv .venv
 source .venv/bin/activate
@@ -66,7 +66,7 @@ python desktop/app.py
 ```text
 lookaway-pause/
 ├── desktop/
-│   ├── app.py                  # Tkinter desktop UI and state loop
+│   ├── app.py                  # PySide6 desktop UI and state loop
 │   ├── tracker.py              # OpenCV webcam capture + MediaPipe FaceLandmarker
 │   ├── media_control.py        # OS-specific playback control (playerctl / WinRT)
 │   ├── face_landmarker.task    # Pre-trained MediaPipe Face Landmarker model

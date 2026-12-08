@@ -1,4 +1,4 @@
 opencv-python
 mediapipe
-pillow
+PySide6-Essentials
 winrt-Windows.Media.Control; sys_platform == "win32"
