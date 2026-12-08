@@ -174,7 +174,7 @@ async function tick() {
       ? `Pitch: ${liveStatus.pitch}° | Yaw: ${liveStatus.yaw}°`
       : "No face detected";
 
-    let color = "#76ABAE";
+    let color = "#1DC128";
     if (looking) {
       awayStart = null;
       if (autoPaused) {

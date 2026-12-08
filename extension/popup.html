@@ -5,15 +5,15 @@
   <title>LookAway Pause</title>
   <style>
     body {
-      width: 300px;
+      width: 320px;
       margin: 0;
       padding: 12px;
       font-family: system-ui, sans-serif;
-      background: #303841;
-      color: #EFE8DD;
+      background: #131921;
+      color: #FFFFFF;
     }
     .card {
-      background: #3A434E;
+      background: #0E1318;
       border-radius: 10px;
       padding: 12px;
     }
@@ -21,37 +21,40 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 16px;
       margin-bottom: 10px;
     }
     h2 {
       margin: 0;
-      font-size: 14px;
-      letter-spacing: 0.5px;
+      font-size: 13.5px;
+      letter-spacing: 0.4px;
+      color: #FFFFFF;
+      white-space: nowrap;
     }
     .tabs {
       display: flex;
       gap: 4px;
-      background: #2B323B;
+      background: #000000;
       padding: 3px;
       border-radius: 8px;
     }
     .tab-btn {
       flex: none;
-      padding: 5px 10px;
+      padding: 5px 9px;
       font-size: 11px;
       background: transparent;
       color: #A8B2BD;
       box-shadow: none;
     }
     .tab-btn.active {
-      background: #76ABAE;
-      color: #242A31;
+      background: #E8EAED;
+      color: #13171C;
     }
     .page { display: none; }
     .page.active { display: block; }
     .preview-box {
-      background: #242A31;
-      border: 2px solid #4A5460;
+      background: #13171C;
+      border: 2px solid #2C3540;
       border-radius: 8px;
       height: 165px;
       margin-bottom: 10px;
@@ -63,8 +66,9 @@
       color: #A8B2BD;
       text-align: center;
       padding: 6px;
+      transition: border-color 0.15s ease;
     }
-    .preview-box.watching { border-color: #76ABAE; }
+    .preview-box.watching { border-color: #1DC128; }
     .preview-box.away { border-color: #E6B800; }
     .preview-box.paused { border-color: #FF5722; }
     .preview-box img {
@@ -74,15 +78,20 @@
       border-radius: 6px;
     }
     .status-box {
-      background: #2B323B;
+      background: #05070D;
       border-radius: 8px;
       padding: 8px 10px;
       margin-bottom: 10px;
       font-size: 12px;
       line-height: 1.6;
+      color: #FFFFFF;
     }
+    .status-val { color: #A8B2BD; }
+    .status-val.watching { color: #1DC128; }
+    .status-val.away { color: #E6B800; }
+    .status-val.paused { color: #FF5722; }
     .setting-row {
-      background: #2B323B;
+      background: #05070D;
       border-radius: 8px;
       padding: 8px 10px;
       margin-bottom: 8px;
@@ -92,10 +101,11 @@
       justify-content: space-between;
       font-size: 12px;
       margin-bottom: 4px;
+      color: #FFFFFF;
     }
     input[type="range"] {
       width: 100%;
-      accent-color: #76ABAE;
+      accent-color: #1DC128;
       cursor: pointer;
     }
     .btn-row {
@@ -110,19 +120,19 @@
       padding: 9px 10px;
       font-weight: 600;
       cursor: pointer;
-      color: #EFE8DD;
+      color: #FFFFFF;
       font-size: 12px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
       transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
     }
     button:hover:not(:disabled) {
-      filter: brightness(1.1);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      filter: brightness(1.08);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
     }
     button:active:not(:disabled) {
       transform: translateY(2px) scale(0.97);
-      filter: brightness(0.9);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      filter: brightness(0.92);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     }
     button:disabled {
       opacity: 0.65;
@@ -130,18 +140,20 @@
     }
     #toggleBtn {
       width: 100%;
-      background: #4A5460;
+      background: #242C37;
+      color: #FFFFFF;
     }
     #toggleBtn.active {
-      background: #76ABAE;
-      color: #242A31;
+      background: #FFFFFF;
+      color: #13171C;
     }
     #resetBtn {
       background: #FF5722;
+      color: #FFFFFF;
     }
     #saveBtn {
-      background: #76ABAE;
-      color: #242A31;
+      background: #E8EAED;
+      color: #13171C;
     }
   </style>
 </head>
@@ -161,7 +173,7 @@
         <img id="previewImg" alt="Camera preview" style="display: none;" />
       </div>
       <div class="status-box">
-        <div>Tracker: <strong id="trackingText">INACTIVE</strong></div>
+        <div>Tracker: <strong id="trackingText" class="status-val">INACTIVE</strong></div>
         <div>Pose: <strong id="poseText">Pitch: --° | Yaw: --°</strong></div>
         <div>Video: <strong id="statusText">Checking...</strong></div>
       </div>

@@ -10,3 +10,4 @@ web-ext-artifacts/
 *.xpi
 .DS_Store
 Thumbs.db
+desktop/config.json

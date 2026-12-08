@@ -100,6 +100,7 @@ function renderTrackingUI(active) {
 
   if (!active) {
     trackingText.textContent = "INACTIVE";
+    trackingText.className = "status-val";
     poseText.textContent = "Pitch: --° | Yaw: --°";
     previewBox.className = "preview-box";
     previewImg.style.display = "none";
@@ -138,14 +139,22 @@ async function refreshLiveStatus() {
     }
 
     trackingText.textContent = live.error ? `ERROR: ${live.error}` : live.state;
+    trackingText.className = "status-val";
     poseText.textContent = live.faceDetected
       ? `Pitch: ${live.pitch}° | Yaw: ${live.yaw}°`
       : "No face detected";
 
     previewBox.className = "preview-box";
-    if (live.state === "WATCHING") previewBox.classList.add("watching");
-    if (live.state === "AWAY..." || live.state === "AWAY (IDLE)") previewBox.classList.add("away");
-    if (live.state === "AUTO-PAUSED") previewBox.classList.add("paused");
+    if (live.state === "WATCHING") {
+      previewBox.classList.add("watching");
+      trackingText.classList.add("watching");
+    } else if (live.state === "AWAY..." || live.state === "AWAY (IDLE)") {
+      previewBox.classList.add("away");
+      trackingText.classList.add("away");
+    } else if (live.state === "AUTO-PAUSED" || live.error) {
+      previewBox.classList.add("paused");
+      trackingText.classList.add("paused");
+    }
 
     if (live.previewDataUrl) {
       previewImg.src = live.previewDataUrl;
