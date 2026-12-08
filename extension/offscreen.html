@@ -2,31 +2,70 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>LookAway Pause — Tracker</title>
+  <title>LookAway Pause</title>
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      background: #303841;
-      color: #EFE8DD;
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
+    * { box-sizing: border-box; }
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #303841;
+      font-family: system-ui, sans-serif;
+      color: #EFE8DD;
+    }
+    body {
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
     .card {
       background: #3A434E;
-      padding: 20px 24px;
-      border-radius: 12px;
-      width: 360px;
-      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 300px;
     }
-    .status {
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    h3 {
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #2B323B;
+      color: #76ABAE;
+    }
+    .badge.away { color: #E6B800; }
+    .badge.paused { color: #FF5722; }
+    .meta {
       background: #2B323B;
       border-radius: 8px;
-      padding: 10px 12px;
-      margin: 12px 0;
-      font-size: 14px;
-      line-height: 1.5;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      color: #A8B2BD;
+    }
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      border: 3px solid #76ABAE;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #242A31;
     }
     video {
       position: fixed;
@@ -37,33 +76,128 @@
     }
     canvas {
       width: 100%;
-      border-radius: 8px;
-      background: #242A31;
+      height: auto;
+      display: block;
+    }
+    .mini-pill, .expand-btn {
+      display: none;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
     }
     button {
-      display: none;
-      margin-top: 12px;
       border: none;
       border-radius: 8px;
-      padding: 9px 14px;
+      padding: 8px 10px;
       font-weight: 600;
+      font-size: 12px;
       cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(2px) scale(0.97); }
+    .btn-row button { flex: 1; }
+    #miniBtn {
       background: #76ABAE;
       color: #242A31;
+    }
+    #stopBtn {
+      background: #FF5722;
+      color: #EFE8DD;
+    }
+    #retryBtn {
+      display: none;
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 120px;
+      height: 34px;
+      background: #76ABAE;
+      color: #242A31;
+    }
+
+    /* Mini Mode (180x170 camera-only box) */
+    body.mini {
+      padding: 0;
+      background: #242A31;
+    }
+    body.mini .card {
+      padding: 0;
+      max-width: none;
+      height: 100%;
+      background: transparent;
+      border-radius: 0;
+    }
+    body.mini .title-row,
+    body.mini .meta,
+    body.mini .btn-row {
+      display: none;
+    }
+    body.mini .cam-wrap {
+      height: 100%;
+      border-radius: 6px;
+    }
+    body.mini canvas {
+      height: 100%;
+      object-fit: cover;
+    }
+    body.mini .mini-pill {
+      display: inline-block;
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(36, 42, 49, 0.82);
+      color: #76ABAE;
+      pointer-events: none;
+    }
+    body.mini .mini-pill.away { color: #E6B800; }
+    body.mini .mini-pill.paused { color: #FF5722; }
+    body.mini .expand-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 6px;
+      background: rgba(36, 42, 49, 0.82);
+      color: #EFE8DD;
+      font-size: 13px;
+      box-shadow: none;
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <h3>LOOKAWAY PAUSE TRACKER</h3>
-    <div class="status">
-      <div id="stateText">Starting webcam & model...</div>
-      <div id="angleText">Pitch: --° | Yaw: --°</div>
-      <div id="debugText">Keep this pinned tab open while tracking.</div>
+    <div class="title-row">
+      <h3>LOOKAWAY PAUSE</h3>
+      <span id="stateText" class="badge">STARTING</span>
     </div>
-    <video id="webcam" autoplay playsinline muted></video>
-    <canvas id="previewCanvas" width="320" height="240"></canvas>
-    <button id="retryBtn">Allow Camera & Retry</button>
+    <div class="meta">
+      <span id="angleText">Pitch: --° | Yaw: --°</span>
+      <span>Active</span>
+    </div>
+    <div id="camWrap" class="cam-wrap">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="previewCanvas" width="320" height="240"></canvas>
+      <span id="miniPill" class="mini-pill">STARTING</span>
+      <button id="expandBtn" class="expand-btn" title="Expand to detailed view">⤢</button>
+      <button id="retryBtn">Allow Camera</button>
+    </div>
+    <div class="btn-row">
+      <button id="miniBtn">Mini View</button>
+      <button id="stopBtn">Stop Tracking</button>
+    </div>
   </div>
   <script type="module" src="offscreen.js"></script>
 </body>

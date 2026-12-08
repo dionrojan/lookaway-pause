@@ -17,16 +17,43 @@
       border-radius: 10px;
       padding: 12px;
     }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
     h2 {
-      margin: 0 0 10px;
+      margin: 0;
       font-size: 14px;
       letter-spacing: 0.5px;
     }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: #2B323B;
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .tab-btn {
+      flex: none;
+      padding: 5px 10px;
+      font-size: 11px;
+      background: transparent;
+      color: #A8B2BD;
+      box-shadow: none;
+    }
+    .tab-btn.active {
+      background: #76ABAE;
+      color: #242A31;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
     .preview-box {
       background: #242A31;
       border: 2px solid #4A5460;
       border-radius: 8px;
-      height: 160px;
+      height: 165px;
       margin-bottom: 10px;
       display: flex;
       align-items: center;
@@ -54,15 +81,33 @@
       font-size: 12px;
       line-height: 1.6;
     }
+    .setting-row {
+      background: #2B323B;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .setting-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #76ABAE;
+      cursor: pointer;
+    }
     .btn-row {
       display: flex;
       gap: 8px;
+      margin-top: 10px;
     }
     button {
       flex: 1;
       border: none;
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 9px 10px;
       font-weight: 600;
       cursor: pointer;
       color: #EFE8DD;
@@ -85,33 +130,77 @@
     }
     #toggleBtn {
       width: 100%;
-      margin-bottom: 8px;
       background: #4A5460;
     }
     #toggleBtn.active {
       background: #76ABAE;
       color: #242A31;
     }
-    #pauseBtn { background: #FF5722; }
-    #playBtn { background: #76ABAE; color: #242A31; }
+    #resetBtn {
+      background: #FF5722;
+    }
+    #saveBtn {
+      background: #76ABAE;
+      color: #242A31;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>LOOKAWAY PAUSE</h2>
-    <div id="previewBox" class="preview-box">
-      <span id="previewPlaceholder">Camera Preview Off</span>
-      <img id="previewImg" alt="Camera preview" style="display: none;" />
+    <div class="header">
+      <h2>LOOKAWAY PAUSE</h2>
+      <div class="tabs">
+        <button id="tabTracker" class="tab-btn active">Tracker</button>
+        <button id="tabSettings" class="tab-btn">Settings</button>
+      </div>
     </div>
-    <div class="status-box">
-      <div>Tracker: <strong id="trackingText">INACTIVE</strong></div>
-      <div>Pose: <strong id="poseText">Pitch: --° | Yaw: --°</strong></div>
-      <div>Video: <strong id="statusText">Checking...</strong></div>
+
+    <div id="pageTracker" class="page active">
+      <div id="previewBox" class="preview-box">
+        <span id="previewPlaceholder">Camera Preview Off</span>
+        <img id="previewImg" alt="Camera preview" style="display: none;" />
+      </div>
+      <div class="status-box">
+        <div>Tracker: <strong id="trackingText">INACTIVE</strong></div>
+        <div>Pose: <strong id="poseText">Pitch: --° | Yaw: --°</strong></div>
+        <div>Video: <strong id="statusText">Checking...</strong></div>
+      </div>
+      <button id="toggleBtn">Activate Tracking</button>
     </div>
-    <button id="toggleBtn">Activate Tracking</button>
-    <div class="btn-row">
-      <button id="pauseBtn">Pause (-2s)</button>
-      <button id="playBtn">Play</button>
+
+    <div id="pageSettings" class="page">
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Max Pitch (Up/Down)</span>
+          <strong id="pitchVal">15°</strong>
+        </div>
+        <input id="pitchSlider" type="range" min="10" max="35" step="1" value="15" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Max Yaw (Left/Right)</span>
+          <strong id="yawVal">25°</strong>
+        </div>
+        <input id="yawSlider" type="range" min="15" max="45" step="1" value="25" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Rewind on Pause</span>
+          <strong id="rewindVal">-2s</strong>
+        </div>
+        <input id="rewindSlider" type="range" min="0" max="5" step="1" value="2" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Look-Away Delay</span>
+          <strong id="delayVal">1.0s</strong>
+        </div>
+        <input id="delaySlider" type="range" min="0.5" max="3.0" step="0.1" value="1.0" />
+      </div>
+      <div class="btn-row">
+        <button id="resetBtn">Defaults</button>
+        <button id="saveBtn">Save Changes</button>
+      </div>
     </div>
   </div>
 

@@ -1,5 +1,17 @@
 const ext = globalThis.browser ?? globalThis.chrome;
 
+const DEFAULT_SETTINGS = {
+  maxPitch: 15,
+  maxYaw: 25,
+  rewindSec: 2,
+  awayDelaySec: 1.0,
+};
+
+const tabTracker = document.getElementById("tabTracker");
+const tabSettings = document.getElementById("tabSettings");
+const pageTracker = document.getElementById("pageTracker");
+const pageSettings = document.getElementById("pageSettings");
+
 const previewBox = document.getElementById("previewBox");
 const previewPlaceholder = document.getElementById("previewPlaceholder");
 const previewImg = document.getElementById("previewImg");
@@ -7,11 +19,80 @@ const trackingText = document.getElementById("trackingText");
 const poseText = document.getElementById("poseText");
 const statusText = document.getElementById("statusText");
 const toggleBtn = document.getElementById("toggleBtn");
-const pauseBtn = document.getElementById("pauseBtn");
-const playBtn = document.getElementById("playBtn");
+
+const pitchSlider = document.getElementById("pitchSlider");
+const yawSlider = document.getElementById("yawSlider");
+const rewindSlider = document.getElementById("rewindSlider");
+const delaySlider = document.getElementById("delaySlider");
+const pitchVal = document.getElementById("pitchVal");
+const yawVal = document.getElementById("yawVal");
+const rewindVal = document.getElementById("rewindVal");
+const delayVal = document.getElementById("delayVal");
+const resetBtn = document.getElementById("resetBtn");
+const saveBtn = document.getElementById("saveBtn");
 
 let trackingActive = false;
 
+// ============================================================
+// SECTION 1: Tab Switching & Settings Sliders
+// ============================================================
+function showPage(page) {
+  const isTracker = page === "tracker";
+  tabTracker.classList.toggle("active", isTracker);
+  tabSettings.classList.toggle("active", !isTracker);
+  pageTracker.classList.toggle("active", isTracker);
+  pageSettings.classList.toggle("active", !isTracker);
+}
+
+function updateSliderLabels() {
+  pitchVal.textContent = `${pitchSlider.value}°`;
+  yawVal.textContent = `${yawSlider.value}°`;
+  rewindVal.textContent = `-${rewindSlider.value}s`;
+  delayVal.textContent = `${Number(delaySlider.value).toFixed(1)}s`;
+}
+
+function applySettingsToInputs(settings) {
+  pitchSlider.value = settings.maxPitch;
+  yawSlider.value = settings.maxYaw;
+  rewindSlider.value = settings.rewindSec;
+  delaySlider.value = settings.awayDelaySec;
+  updateSliderLabels();
+}
+
+async function loadSettings() {
+  const data = await ext.storage.local.get("settings");
+  applySettingsToInputs({ ...DEFAULT_SETTINGS, ...(data.settings || {}) });
+}
+
+tabTracker.addEventListener("click", () => showPage("tracker"));
+tabSettings.addEventListener("click", () => showPage("settings"));
+
+[pitchSlider, yawSlider, rewindSlider, delaySlider].forEach((slider) => {
+  slider.addEventListener("input", updateSliderLabels);
+});
+
+resetBtn.addEventListener("click", () => {
+  applySettingsToInputs(DEFAULT_SETTINGS);
+  saveBtn.textContent = "Save Changes";
+});
+
+saveBtn.addEventListener("click", async () => {
+  const settings = {
+    maxPitch: Number(pitchSlider.value),
+    maxYaw: Number(yawSlider.value),
+    rewindSec: Number(rewindSlider.value),
+    awayDelaySec: Number(delaySlider.value),
+  };
+  await ext.storage.local.set({ settings });
+  saveBtn.textContent = "Saved!";
+  setTimeout(() => {
+    saveBtn.textContent = "Save Changes";
+  }, 1200);
+});
+
+// ============================================================
+// SECTION 2: Live Tracker & Video Status
+// ============================================================
 function renderTrackingUI(active) {
   trackingActive = active;
   toggleBtn.textContent = active ? "Deactivate Tracking" : "Activate Tracking";
@@ -87,7 +168,7 @@ toggleBtn.addEventListener("click", async () => {
   toggleBtn.textContent = enable ? "Starting..." : "Stopping...";
   try {
     if (enable) {
-      // In Firefox MV3, request <all_urls> host access on user click if not granted yet
+      // Request <all_urls> host access on click if Firefox MV3 hasn't granted it yet
       const hasPerms = await ext.permissions.contains({ origins: ["<all_urls>"] }).catch(() => true);
       if (!hasPerms) {
         await ext.permissions.request({ origins: ["<all_urls>"] }).catch(() => {});
@@ -113,15 +194,8 @@ toggleBtn.addEventListener("click", async () => {
   }
 });
 
-pauseBtn.addEventListener("click", () => {
-  sendToActiveTab({ action: "PAUSE", rewindSec: 2 });
-});
-
-playBtn.addEventListener("click", () => {
-  sendToActiveTab({ action: "PLAY" });
-});
-
 // Initialize popup UI and poll live camera/pose status while popup is open
+loadSettings();
 sendToActiveTab({ action: "STATUS" });
 refreshLiveStatus();
 setInterval(() => {

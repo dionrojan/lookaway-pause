@@ -1,6 +1,7 @@
 const ext = globalThis.browser ?? globalThis.chrome;
 const TRACKER_URL = "offscreen.html";
 const STORAGE_KEY = "trackerWindowId";
+const MAIN_WIN_KEY = "mainWindowId";
 
 // ============================================================
 // SECTION 1: Manage the Dedicated Tracker Window (Never Tab-Throttled)
@@ -30,25 +31,16 @@ async function startTracking() {
     return true;
   }
 
-  // Open as a small standalone popup window so Firefox/Zen never freezes the webcam like a background tab
+  // Open in detailed tracker view first; user can shrink it to mini camera box anytime
   const url = ext.runtime.getURL(TRACKER_URL);
-  let win;
-  try {
-    win = await ext.windows.create({
-      url,
-      type: "popup",
-      width: 280,
-      height: 340,
-      focused: false,
-    });
-  } catch {
-    win = await ext.windows.create({
-      url,
-      type: "popup",
-      width: 280,
-      height: 340,
-    });
-  }
+  const win = await ext.windows.create({
+    url,
+    type: "popup",
+    width: 280,
+    height: 365,
+    left: 24,
+    top: 80,
+  });
 
   await ext.storage.local.set({ [STORAGE_KEY]: win.id });
   return true;
@@ -118,6 +110,20 @@ ext.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.action === "AUTO_PLAY") {
     sendToActiveTab({ action: "PLAY" }).then(sendResponse);
     return true;
+  }
+
+  if (message.action === "SET_MINI_MODE") {
+    getTrackerWindowId().then((winId) => {
+      if (winId !== null) {
+        const size = message.mini ? { width: 180, height: 170 } : { width: 280, height: 365 };
+        ext.windows.update(winId, size).catch(() => {});
+      }
+    });
+    return;
+  }
+
+  if (message.action === "TRACKER_READY") {
+    return;
   }
 
   if (message.action === "FOCUS_TRACKER_WINDOW") {

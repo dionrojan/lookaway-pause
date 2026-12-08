@@ -2,13 +2,30 @@ import { FaceLandmarker, FilesetResolver } from "./vendor/mediapipe/vision_bundl
 
 const ext = globalThis.browser ?? globalThis.chrome;
 
-const AWAY_DELAY_MS = 1000;
-const REWIND_SEC = 2;
-const MAX_PITCH_DEG = 15;
-const MAX_YAW_DEG = 25;
 const LOOP_INTERVAL_MS = 120; // ~8 FPS keeps CPU usage low
 
+const DEFAULT_SETTINGS = {
+  maxPitch: 15,
+  maxYaw: 25,
+  rewindSec: 2,
+  awayDelaySec: 1.0,
+};
+
+let settings = { ...DEFAULT_SETTINGS };
+
+async function loadSettings() {
+  const data = await ext.storage.local.get("settings");
+  settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+}
+
+ext.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes.settings?.newValue) {
+    settings = { ...DEFAULT_SETTINGS, ...changes.settings.newValue };
+  }
+});
+
 const videoEl = document.getElementById("webcam");
+const camWrap = document.getElementById("camWrap");
 const previewCanvas = document.getElementById("previewCanvas");
 const previewCtx = previewCanvas.getContext("2d");
 
@@ -20,7 +37,10 @@ const detectCtx = detectCanvas.getContext("2d");
 
 const stateText = document.getElementById("stateText");
 const angleText = document.getElementById("angleText");
-const debugText = document.getElementById("debugText");
+const miniPill = document.getElementById("miniPill");
+const miniBtn = document.getElementById("miniBtn");
+const expandBtn = document.getElementById("expandBtn");
+const stopBtn = document.getElementById("stopBtn");
 const retryBtn = document.getElementById("retryBtn");
 
 let detector = null;
@@ -64,7 +84,7 @@ async function initTracker() {
 
   const focusTimer = setTimeout(() => {
     ext.runtime.sendMessage({ action: "FOCUS_TRACKER_WINDOW" });
-  }, 2000);
+  }, 4000);
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -143,7 +163,7 @@ async function tick() {
       liveStatus.faceDetected = true;
       liveStatus.pitch = Math.round(pitch);
       liveStatus.yaw = Math.round(yaw);
-      looking = Math.abs(pitch) < MAX_PITCH_DEG && Math.abs(yaw) < MAX_YAW_DEG;
+      looking = Math.abs(pitch) < settings.maxPitch && Math.abs(yaw) < settings.maxYaw;
     } else {
       liveStatus.faceDetected = false;
       liveStatus.pitch = 0;
@@ -159,8 +179,7 @@ async function tick() {
       awayStart = null;
       if (autoPaused) {
         autoPaused = false;
-        const res = await ext.runtime.sendMessage({ action: "AUTO_PLAY" });
-        debugText.textContent = `Resume: ${res?.status ?? "Sent"}`;
+        await ext.runtime.sendMessage({ action: "AUTO_PLAY" });
       }
       liveStatus.state = "WATCHING";
     } else {
@@ -169,12 +188,11 @@ async function tick() {
         awayStart = now;
         liveStatus.state = "AWAY...";
         color = "#E6B800";
-      } else if (!autoPaused && now - awayStart >= AWAY_DELAY_MS) {
+      } else if (!autoPaused && now - awayStart >= settings.awayDelaySec * 1000) {
         const res = await ext.runtime.sendMessage({
           action: "AUTO_PAUSE",
-          rewindSec: REWIND_SEC,
+          rewindSec: settings.rewindSec,
         });
-        debugText.textContent = res?.ok ? `Video: ${res.status}` : `Tab msg: ${res?.status ?? "Failed"}`;
         if (res?.didPause) {
           autoPaused = true;
           liveStatus.state = "AUTO-PAUSED";
@@ -190,6 +208,17 @@ async function tick() {
     }
 
     stateText.textContent = liveStatus.state;
+    miniPill.textContent = liveStatus.state;
+    stateText.className = "badge";
+    miniPill.className = "mini-pill";
+    if (liveStatus.state === "AWAY..." || liveStatus.state === "AWAY (IDLE)") {
+      stateText.classList.add("away");
+      miniPill.classList.add("away");
+    } else if (liveStatus.state === "AUTO-PAUSED") {
+      stateText.classList.add("paused");
+      miniPill.classList.add("paused");
+    }
+    camWrap.style.borderColor = color;
     renderOverlay(landmarks, color);
   } catch (err) {
     console.error("[LookAway Pause] Tick error:", err);
@@ -215,24 +244,34 @@ window.addEventListener("beforeunload", () => {
 });
 
 function start() {
-  initTracker()
+  loadSettings()
+    .then(() => initTracker())
     .then(() => {
       running = true;
       liveStatus.state = "WATCHING";
       stateText.textContent = "WATCHING";
-      debugText.textContent = "Keep this mini window open (don't minimize).";
+      ext.runtime.sendMessage({ action: "TRACKER_READY" });
       tick();
     })
     .catch((err) => {
       console.error("[LookAway Pause] Failed to start tracker:", err);
       liveStatus.state = "ERROR";
       liveStatus.error = err.message || String(err);
-      stateText.textContent = `Error: ${liveStatus.error}`;
-      debugText.textContent = "Click Allow Camera & Retry";
-      retryBtn.style.display = "inline-block";
+      stateText.textContent = "CAMERA ERROR";
+      retryBtn.style.display = "block";
       ext.runtime.sendMessage({ action: "FOCUS_TRACKER_WINDOW" });
     });
 }
 
+function setMiniMode(enabled) {
+  document.body.classList.toggle("mini", enabled);
+  ext.runtime.sendMessage({ action: "SET_MINI_MODE", mini: enabled });
+}
+
+miniBtn.addEventListener("click", () => setMiniMode(true));
+expandBtn.addEventListener("click", () => setMiniMode(false));
+stopBtn.addEventListener("click", () => {
+  ext.runtime.sendMessage({ action: "SET_TRACKING_STATE", enabled: false });
+});
 retryBtn.addEventListener("click", start);
 start();
