@@ -36,8 +36,8 @@ async function startTracking() {
   const win = await ext.windows.create({
     url,
     type: "popup",
-    width: 280,
-    height: 365,
+    width: 336,
+    height: 405,
     left: 24,
     top: 80,
   });
@@ -115,7 +115,7 @@ ext.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.action === "SET_MINI_MODE") {
     getTrackerWindowId().then((winId) => {
       if (winId !== null) {
-        const size = message.mini ? { width: 180, height: 170 } : { width: 280, height: 365 };
+        const size = message.mini ? { width: 180, height: 170 } : { width: 336, height: 405 };
         ext.windows.update(winId, size).catch(() => {});
       }
     });

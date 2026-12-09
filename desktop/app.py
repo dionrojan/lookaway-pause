@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QPushButton,
+    QSizePolicy,
     QSlider,
     QStackedWidget,
     QVBoxLayout,
@@ -28,9 +29,9 @@ import media_control
 from tracker import FaceTracker
 
 # --- FigCraft Theme Palette (matches extension/popup.html) ---
-BG_DARK = "#05070D"       # Deep status / row background
-BG_MAIN = "#131921"       # Outer window background
-BG_CARD = "#0E1318"       # Elevated card surface
+BG_DARK = "#000000"       # Deep status / row background
+BG_MAIN = "#101114"       # Outer window background
+BG_CARD = "#07090C"       # Elevated card surface
 BG_INNER = "#13171C"      # Preview box / dark text
 TEXT_LIGHT = "#FFFFFF"    # Primary crisp white text
 TEXT_MUTED = "#A8B2BD"    # Secondary muted text
@@ -38,7 +39,7 @@ TAB_BG = "#000000"        # Tab pill container
 TAB_ACTIVE = "#E8EAED"    # Active tab / save button
 BTN_INACTIVE = "#242C37"  # Inactive toggle button
 BORDER_IDLE = "#2C3540"   # Idle preview border
-CARD_STROKE = "#1C232D"   # Subtle card outline
+CARD_STROKE = "#151921"   # Subtle card outline
 
 ACCENT_GREEN = "#1DC128"  # Watching accent
 ACCENT_AWAY = "#E6B800"   # Away countdown accent
@@ -71,7 +72,7 @@ QMainWindow, QWidget#RootContainer {{
 QFrame#MainCard {{
     background-color: {BG_CARD};
     border: 1px solid {CARD_STROKE};
-    border-radius: 14px;
+    border-radius: 7px;
 }}
 QFrame#MainCard[mini="true"] {{
     background-color: {BG_CARD};
@@ -110,6 +111,10 @@ QFrame#StatusCard, QFrame#SettingCard {{
     background-color: {BG_DARK};
     border-radius: 10px;
 }}
+QFrame#MetaChip {{
+    background-color: {BG_DARK};
+    border-radius: 5px;
+}}
 QLabel#SettingName {{
     color: {TEXT_LIGHT};
     font-size: 12px;
@@ -123,13 +128,14 @@ QLabel#SettingValue {{
     background: transparent;
 }}
 QLabel#StatusPrefix {{
-    color: {TEXT_LIGHT};
-    font-size: 12px;
+    color: {TEXT_MUTED};
+    font-size: 11.5px;
+    font-weight: 500;
     background: transparent;
 }}
 QLabel#StatusValue {{
     color: {TEXT_LIGHT};
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     background: transparent;
 }}
@@ -196,18 +202,18 @@ QPushButton#DangerBtn:hover {{
     background-color: #FF6E40;
 }}
 QLabel#MiniPill {{
-    background-color: rgba(5, 7, 13, 220);
+    background-color: rgba(0, 0, 0, 220);
     color: {TEXT_MUTED};
-    border-radius: 7px;
+    border-radius: 5px;
     padding: 3px 8px;
     font-size: 10px;
     font-weight: 700;
 }}
 QPushButton#ExpandBtn {{
-    background-color: rgba(5, 7, 13, 220);
+    background-color: rgba(0, 0, 0, 220);
     color: {TEXT_LIGHT};
     border: 1px solid {BORDER_IDLE};
-    border-radius: 7px;
+    border-radius: 5px;
     padding: 2px 7px;
     font-size: 12px;
     font-weight: 700;
@@ -243,7 +249,7 @@ def save_config(cfg: dict) -> None:
 class TrackerSignals(QObject):
     """Qt signals bridging the background tracking thread and GUI thread."""
 
-    frame_ready = Signal(str, str, str, str, str, object)
+    frame_ready = Signal(str, str, str, str, str, object, bool, bool)
     status_only = Signal(str, str, str, str, str, str)
 
 
@@ -283,7 +289,8 @@ class RoundedPreviewWidget(QWidget):
         self._border_color = QColor(BORDER_IDLE)
         self._pixmap: QPixmap | None = None
         self._placeholder = "Camera Preview Off\n\nClick Activate Tracking to start"
-        self._radius = 10.0
+        self._radius = 8.0
+        self._stroke_width = 2.5
 
         self.setMinimumSize(160, 120)
 
@@ -312,9 +319,12 @@ class RoundedPreviewWidget(QWidget):
         self.update()
 
     def set_mini_overlays(self, visible: bool) -> None:
+        self._radius = 6.0 if visible else 8.0
+        self._stroke_width = 3.0 if visible else 2.5
         self.mini_pill.setVisible(visible)
         self.expand_btn.setVisible(visible)
         self._position_overlays()
+        self.update()
 
     def set_mini_status(self, text: str, hex_color: str) -> None:
         self.mini_pill.setText(text)
@@ -367,7 +377,7 @@ class RoundedPreviewWidget(QWidget):
             painter.drawText(rect.adjusted(10, 10, -10, -10), Qt.AlignmentFlag.AlignCenter, self._placeholder)
         painter.restore()
 
-        pen = QPen(self._border_color, 2.0)
+        pen = QPen(self._border_color, self._stroke_width)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, self._radius, self._radius)
@@ -412,7 +422,7 @@ class LookAwayWindow(QMainWindow):
         self.setCentralWidget(root)
 
         self.root_layout = QVBoxLayout(root)
-        self.root_layout.setContentsMargins(10, 10, 10, 10)
+        self.root_layout.setContentsMargins(8, 8, 8, 8)
         self.root_layout.setSpacing(0)
 
         self.card = QFrame()
@@ -469,7 +479,7 @@ class LookAwayWindow(QMainWindow):
         self.preview_widget.expand_btn.clicked.connect(lambda: self.set_mini_mode(False))
         layout.addWidget(self.preview_widget, stretch=1)
 
-        # Status card
+        # Unified status card matching Popup - Tracker (Active)
         self.status_card = QFrame()
         self.status_card.setObjectName("StatusCard")
         status_layout = QVBoxLayout(self.status_card)
@@ -478,6 +488,7 @@ class LookAwayWindow(QMainWindow):
 
         self.state_badge = self._make_status_row(status_layout, "Tracker:", "INACTIVE", TEXT_MUTED)
         self.angle_value = self._make_status_row(status_layout, "Pose:", "Pitch: --° | Yaw: --°", TEXT_LIGHT)
+        self.angle_value.setTextFormat(Qt.TextFormat.RichText)
         self.media_value = self._make_status_row(status_layout, "Player:", "--", TEXT_LIGHT)
         layout.addWidget(self.status_card)
 
@@ -673,7 +684,7 @@ class LookAwayWindow(QMainWindow):
             self.resize(*self.MINI_SIZE)
         else:
             self.preview_widget.set_mini_overlays(False)
-            self.root_layout.setContentsMargins(10, 10, 10, 10)
+            self.root_layout.setContentsMargins(8, 8, 8, 8)
             self.card_layout.setContentsMargins(12, 12, 12, 12)
             self.card.setProperty("mini", False)
             self.header.show()
@@ -789,13 +800,18 @@ class LookAwayWindow(QMainWindow):
                     h, w, ch = rgb_frame.shape
                     q_img = QImage(rgb_frame.data, w, h, ch * w, QImage.Format.Format_RGB888).copy()
 
+                pitch_exceeded = bool(landmarks) and abs(pitch) >= cfg["max_pitch"]
+                yaw_exceeded = bool(landmarks) and abs(yaw) >= cfg["max_yaw"]
+
                 self.signals.frame_ready.emit(
                     badge_text,
                     badge_color,
-                    f"{pitch:.0f}",
-                    f"{yaw:.0f}",
+                    f"{pitch:.0f}" if landmarks else "--",
+                    f"{yaw:.0f}" if landmarks else "--",
                     player_status,
                     q_img,
+                    pitch_exceeded,
+                    yaw_exceeded,
                 )
                 time.sleep(0.03)
         finally:
@@ -809,12 +825,20 @@ class LookAwayWindow(QMainWindow):
         pitch_str: str,
         yaw_str: str,
         player_str: str,
+        pitch_exceeded: bool = False,
+        yaw_exceeded: bool = False,
     ) -> None:
         self.state_badge.setText(badge_text)
         self.state_badge.setStyleSheet(f"color: {badge_color}; font-weight: 700;")
         self.preview_widget.set_mini_status(badge_text, badge_color)
         self.preview_widget.set_border_color(border_color)
-        self.angle_value.setText(f"Pitch: {pitch_str}° | Yaw: {yaw_str}°")
+        p_color = ACCENT_ORANGE if pitch_exceeded else TEXT_LIGHT
+        y_color = ACCENT_ORANGE if yaw_exceeded else TEXT_LIGHT
+        self.angle_value.setText(
+            f"<span style='color:{p_color};'>Pitch: {pitch_str}°</span>"
+            f"<span style='color:{TEXT_MUTED};'> | </span>"
+            f"<span style='color:{y_color};'>Yaw: {yaw_str}°</span>"
+        )
         self.media_value.setText(player_str)
 
     def _update_ui_frame(
@@ -825,12 +849,21 @@ class LookAwayWindow(QMainWindow):
         yaw_str: str,
         player_str: str,
         q_img: object,
+        pitch_exceeded: bool = False,
+        yaw_exceeded: bool = False,
     ) -> None:
         if not self.tracking_active:
             return
 
         self._update_status(
-            badge_text, badge_color, badge_color, pitch_str, yaw_str, player_str
+            badge_text,
+            badge_color,
+            badge_color,
+            pitch_str,
+            yaw_str,
+            player_str,
+            pitch_exceeded,
+            yaw_exceeded,
         )
         if isinstance(q_img, QImage):
             self.preview_widget.set_frame(q_img)

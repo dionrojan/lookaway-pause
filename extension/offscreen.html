@@ -11,28 +11,28 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #131921;
+      background: #101114;
       font-family: system-ui, sans-serif;
       color: #FFFFFF;
     }
     body {
-      padding: 10px;
+      padding: 9px;
       display: flex;
       justify-content: center;
       align-items: center;
     }
     .card {
-      background: #0E1318;
+      background: #07090C;
       padding: 12px;
-      border-radius: 10px;
+      border-radius: 6px;
       width: 100%;
-      max-width: 300px;
+      max-width: 316px;
     }
     .title-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     h3 {
       margin: 0;
@@ -42,23 +42,13 @@
     .badge {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #05070D;
+      padding: 4px 10px;
+      border-radius: 5px;
+      background: #000000;
       color: #1DC128;
     }
     .badge.away { color: #E6B800; }
     .badge.paused { color: #FF5722; }
-    .meta {
-      background: #05070D;
-      border-radius: 8px;
-      padding: 6px 10px;
-      margin-bottom: 8px;
-      font-size: 12px;
-      display: flex;
-      justify-content: space-between;
-      color: #A8B2BD;
-    }
     .cam-wrap {
       position: relative;
       width: 100%;
@@ -66,6 +56,32 @@
       border-radius: 8px;
       overflow: hidden;
       background: #13171C;
+    }
+    .meta-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+    .meta-pill {
+      background: #000000;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: #A8B2BD;
+      white-space: nowrap;
+      text-align: center;
+      flex: 0 0 76px;
+    }
+    .meta-pill.exceeded {
+      color: #FF5722;
+      font-weight: 700;
+    }
+    .meta-pill.meta-status {
+      flex: 1 1 0;
+      min-width: 0;
     }
     video {
       position: fixed;
@@ -132,7 +148,7 @@
       border-radius: 0;
     }
     body.mini .title-row,
-    body.mini .meta,
+    body.mini .meta-row,
     body.mini .btn-row {
       display: none;
     }
@@ -151,9 +167,9 @@
       bottom: 6px;
       font-size: 10px;
       font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(5, 7, 13, 0.85);
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.85);
       color: #1DC128;
       pointer-events: none;
     }
@@ -169,7 +185,7 @@
       width: 24px;
       height: 24px;
       padding: 0;
-      border-radius: 6px;
+      border-radius: 5px;
       background: rgba(36, 42, 49, 0.82);
       color: #EFE8DD;
       font-size: 13px;
@@ -183,16 +199,17 @@
       <h3>LOOKAWAY PAUSE</h3>
       <span id="stateText" class="badge">STARTING</span>
     </div>
-    <div class="meta">
-      <span id="angleText">Pitch: --° | Yaw: --°</span>
-      <span>Active</span>
-    </div>
     <div id="camWrap" class="cam-wrap">
       <video id="webcam" autoplay playsinline muted></video>
       <canvas id="previewCanvas" width="320" height="240"></canvas>
       <span id="miniPill" class="mini-pill">STARTING</span>
       <button id="expandBtn" class="expand-btn" title="Expand to detailed view">⤢</button>
       <button id="retryBtn">Allow Camera</button>
+    </div>
+    <div class="meta-row">
+      <span id="pitchText" class="meta-pill">Pitch: --°</span>
+      <span id="yawText" class="meta-pill">Yaw: --°</span>
+      <span id="activeMeta" class="meta-pill meta-status">Status : Active</span>
     </div>
     <div class="btn-row">
       <button id="miniBtn">Mini View</button>

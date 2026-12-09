@@ -36,7 +36,9 @@ detectCanvas.height = 240;
 const detectCtx = detectCanvas.getContext("2d");
 
 const stateText = document.getElementById("stateText");
-const angleText = document.getElementById("angleText");
+const pitchText = document.getElementById("pitchText");
+const yawText = document.getElementById("yawText");
+const activeMeta = document.getElementById("activeMeta");
 const miniPill = document.getElementById("miniPill");
 const miniBtn = document.getElementById("miniBtn");
 const expandBtn = document.getElementById("expandBtn");
@@ -53,6 +55,8 @@ const liveStatus = {
   state: "STARTING",
   pitch: 0,
   yaw: 0,
+  pitchExceeded: false,
+  yawExceeded: false,
   faceDetected: false,
   error: "",
   previewDataUrl: "",
@@ -163,16 +167,30 @@ async function tick() {
       liveStatus.faceDetected = true;
       liveStatus.pitch = Math.round(pitch);
       liveStatus.yaw = Math.round(yaw);
-      looking = Math.abs(pitch) < settings.maxPitch && Math.abs(yaw) < settings.maxYaw;
+      liveStatus.pitchExceeded = Math.abs(pitch) >= settings.maxPitch;
+      liveStatus.yawExceeded = Math.abs(yaw) >= settings.maxYaw;
+      looking = !liveStatus.pitchExceeded && !liveStatus.yawExceeded;
     } else {
       liveStatus.faceDetected = false;
       liveStatus.pitch = 0;
       liveStatus.yaw = 0;
+      liveStatus.pitchExceeded = false;
+      liveStatus.yawExceeded = false;
     }
 
-    angleText.textContent = liveStatus.faceDetected
-      ? `Pitch: ${liveStatus.pitch}° | Yaw: ${liveStatus.yaw}°`
-      : "No face detected";
+    if (liveStatus.faceDetected) {
+      pitchText.textContent = `Pitch: ${liveStatus.pitch}°`;
+      yawText.textContent = `Yaw: ${liveStatus.yaw}°`;
+      pitchText.classList.toggle("exceeded", liveStatus.pitchExceeded);
+      yawText.classList.toggle("exceeded", liveStatus.yawExceeded);
+      activeMeta.textContent = "Status : Active";
+    } else {
+      pitchText.textContent = "Pitch: --°";
+      yawText.textContent = "Yaw: --°";
+      pitchText.classList.remove("exceeded");
+      yawText.classList.remove("exceeded");
+      activeMeta.textContent = "Status : No Face";
+    }
 
     let color = "#1DC128";
     if (looking) {
@@ -258,6 +276,7 @@ function start() {
       liveStatus.state = "ERROR";
       liveStatus.error = err.message || String(err);
       stateText.textContent = "CAMERA ERROR";
+      activeMeta.textContent = "Status : Error";
       retryBtn.style.display = "block";
       ext.runtime.sendMessage({ action: "FOCUS_TRACKER_WINDOW" });
     });

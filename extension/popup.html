@@ -5,16 +5,16 @@
   <title>LookAway Pause</title>
   <style>
     body {
-      width: 320px;
+      width: 318px;
       margin: 0;
-      padding: 12px;
+      padding: 9px;
       font-family: system-ui, sans-serif;
-      background: #131921;
+      background: #101114;
       color: #FFFFFF;
     }
     .card {
-      background: #0E1318;
-      border-radius: 10px;
+      background: #07090C;
+      border-radius: 6px;
       padding: 12px;
     }
     .header {
@@ -55,7 +55,7 @@
     .preview-box {
       background: #13171C;
       border: 2px solid #2C3540;
-      border-radius: 8px;
+      border-radius: 5px;
       height: 165px;
       margin-bottom: 10px;
       display: flex;
@@ -78,20 +78,22 @@
       border-radius: 6px;
     }
     .status-box {
-      background: #05070D;
+      background: #000000;
       border-radius: 8px;
       padding: 8px 10px;
       margin-bottom: 10px;
       font-size: 12px;
       line-height: 1.6;
       color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
     }
     .status-val { color: #A8B2BD; }
     .status-val.watching { color: #1DC128; }
     .status-val.away { color: #E6B800; }
     .status-val.paused { color: #FF5722; }
+    .pose-val.exceeded { color: #FF5722; }
     .setting-row {
-      background: #05070D;
+      background: #000000;
       border-radius: 8px;
       padding: 8px 10px;
       margin-bottom: 8px;
@@ -116,7 +118,7 @@
     button {
       flex: 1;
       border: none;
-      border-radius: 8px;
+      border-radius: 6px;
       padding: 9px 10px;
       font-weight: 600;
       cursor: pointer;
@@ -174,7 +176,7 @@
       </div>
       <div class="status-box">
         <div>Tracker: <strong id="trackingText" class="status-val">INACTIVE</strong></div>
-        <div>Pose: <strong id="poseText">Pitch: --° | Yaw: --°</strong></div>
+        <div>Pose: <strong id="poseText"><span id="pitchText" class="pose-val">Pitch: --°</span> | <span id="yawText" class="pose-val">Yaw: --°</span></strong></div>
         <div>Video: <strong id="statusText">Checking...</strong></div>
       </div>
       <button id="toggleBtn">Activate Tracking</button>

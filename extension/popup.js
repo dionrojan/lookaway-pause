@@ -16,7 +16,8 @@ const previewBox = document.getElementById("previewBox");
 const previewPlaceholder = document.getElementById("previewPlaceholder");
 const previewImg = document.getElementById("previewImg");
 const trackingText = document.getElementById("trackingText");
-const poseText = document.getElementById("poseText");
+const pitchText = document.getElementById("pitchText");
+const yawText = document.getElementById("yawText");
 const statusText = document.getElementById("statusText");
 const toggleBtn = document.getElementById("toggleBtn");
 
@@ -101,7 +102,10 @@ function renderTrackingUI(active) {
   if (!active) {
     trackingText.textContent = "INACTIVE";
     trackingText.className = "status-val";
-    poseText.textContent = "Pitch: --° | Yaw: --°";
+    pitchText.textContent = "Pitch: --°";
+    yawText.textContent = "Yaw: --°";
+    pitchText.classList.remove("exceeded");
+    yawText.classList.remove("exceeded");
     previewBox.className = "preview-box";
     previewImg.style.display = "none";
     previewPlaceholder.style.display = "inline";
@@ -140,9 +144,10 @@ async function refreshLiveStatus() {
 
     trackingText.textContent = live.error ? `ERROR: ${live.error}` : live.state;
     trackingText.className = "status-val";
-    poseText.textContent = live.faceDetected
-      ? `Pitch: ${live.pitch}° | Yaw: ${live.yaw}°`
-      : "No face detected";
+    pitchText.textContent = live.faceDetected ? `Pitch: ${live.pitch}°` : "Pitch: --°";
+    yawText.textContent = live.faceDetected ? `Yaw: ${live.yaw}°` : "Yaw: --°";
+    pitchText.classList.toggle("exceeded", Boolean(live.faceDetected && live.pitchExceeded));
+    yawText.classList.toggle("exceeded", Boolean(live.faceDetected && live.yawExceeded));
 
     previewBox.className = "preview-box";
     if (live.state === "WATCHING") {
