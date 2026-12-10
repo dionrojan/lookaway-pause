@@ -8,8 +8,8 @@ import sys
 import threading
 import time
 
-from PySide6.QtCore import QObject, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -17,10 +17,11 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMenu,
     QPushButton,
-    QSizePolicy,
     QSlider,
     QStackedWidget,
+    QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
 )
@@ -51,6 +52,8 @@ HEX_TO_RGB = {
     ACCENT_ORANGE: (255, 87, 34),
 }
 
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+ICON_PATH = BASE_DIR / "icon.png"
 CONFIG_PATH = Path(__file__).parent / "config.json"
 
 DEFAULTS = {
@@ -402,8 +405,15 @@ class LookAwayWindow(QMainWindow):
         self.tracking_active = False
         self.mini_mode = False
         self._topmost_state = False
+        self._really_quit = False
+        self._tray_notified = False
         self.stop_event = threading.Event()
         self.worker_thread: threading.Thread | None = None
+        self.tray_icon: QSystemTrayIcon | None = None
+
+        self.app_icon = QIcon(str(ICON_PATH)) if ICON_PATH.exists() else QIcon()
+        if not self.app_icon.isNull():
+            self.setWindowIcon(self.app_icon)
 
         self.signals = TrackerSignals()
         self.signals.frame_ready.connect(self._update_ui_frame)
@@ -413,6 +423,7 @@ class LookAwayWindow(QMainWindow):
         self._switch_refs: dict[str, ToggleSwitch] = {}
 
         self._build_ui(initial)
+        self._setup_tray()
         self.show_page("tracker")
         self._apply_topmost()
 
@@ -708,6 +719,86 @@ class LookAwayWindow(QMainWindow):
         self.save_btn.setText("Saved!")
         QTimer.singleShot(1200, lambda: self.save_btn.setText("Save Changes"))
 
+    def _setup_tray(self) -> None:
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+
+        self.tray_icon = QSystemTrayIcon(self.app_icon, self)
+        self.tray_icon.setToolTip("LookAway Pause — INACTIVE")
+
+        menu = QMenu(self)
+        menu.setStyleSheet(
+            f"QMenu {{ background-color: {BG_CARD}; color: {TEXT_LIGHT}; border: 1px solid {BORDER_IDLE}; padding: 4px; }}"
+            f"QMenu::item {{ padding: 6px 16px; border-radius: 4px; }}"
+            f"QMenu::item:selected {{ background-color: {BTN_INACTIVE}; }}"
+        )
+
+        self.tray_show_action = QAction("Hide LookAway Pause", self)
+        self.tray_show_action.triggered.connect(self._toggle_window_visibility)
+        menu.addAction(self.tray_show_action)
+
+        self.tray_toggle_action = QAction("Activate Tracking", self)
+        self.tray_toggle_action.triggered.connect(self._on_toggle_click)
+        menu.addAction(self.tray_toggle_action)
+
+        menu.addSeparator()
+
+        quit_action = QAction("Quit", self)
+        quit_action.triggered.connect(self._quit_app)
+        menu.addAction(quit_action)
+
+        self.tray_icon.setContextMenu(menu)
+        self.tray_icon.activated.connect(self._on_tray_activated)
+        self.tray_icon.show()
+
+    def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.DoubleClick,
+        ):
+            self._toggle_window_visibility()
+
+    def _toggle_window_visibility(self) -> None:
+        if self.isVisible() and not self.isMinimized():
+            self.hide()
+            if hasattr(self, "tray_show_action"):
+                self.tray_show_action.setText("Show LookAway Pause")
+        else:
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+            if hasattr(self, "tray_show_action"):
+                self.tray_show_action.setText("Hide LookAway Pause")
+
+    def _quit_app(self) -> None:
+        self._really_quit = True
+        self.stop_tracking()
+        self.close()
+        QApplication.quit()
+
+    def changeEvent(self, event) -> None:
+        if (
+            event.type() == QEvent.Type.WindowStateChange
+            and self.isMinimized()
+            and self.tray_icon is not None
+            and self.tray_icon.isVisible()
+        ):
+            QTimer.singleShot(0, self._hide_to_tray)
+        super().changeEvent(event)
+
+    def _hide_to_tray(self) -> None:
+        self.hide()
+        if hasattr(self, "tray_show_action"):
+            self.tray_show_action.setText("Show LookAway Pause")
+        if not self._tray_notified and self.tray_icon is not None:
+            self._tray_notified = True
+            self.tray_icon.showMessage(
+                "LookAway Pause",
+                "Running in the background. Right-click the tray icon to Quit.",
+                QSystemTrayIcon.MessageIcon.Information,
+                2500,
+            )
+
     def _on_toggle_click(self) -> None:
         if self.tracking_active:
             self.stop_tracking()
@@ -723,6 +814,8 @@ class LookAwayWindow(QMainWindow):
         self.toggle_btn.setProperty("active", True)
         self.toggle_btn.style().unpolish(self.toggle_btn)
         self.toggle_btn.style().polish(self.toggle_btn)
+        if hasattr(self, "tray_toggle_action"):
+            self.tray_toggle_action.setText("Deactivate Tracking")
 
         self.worker_thread = threading.Thread(target=self._tracking_loop, daemon=True)
         self.worker_thread.start()
@@ -734,6 +827,8 @@ class LookAwayWindow(QMainWindow):
         self.toggle_btn.setProperty("active", False)
         self.toggle_btn.style().unpolish(self.toggle_btn)
         self.toggle_btn.style().polish(self.toggle_btn)
+        if hasattr(self, "tray_toggle_action"):
+            self.tray_toggle_action.setText("Activate Tracking")
 
         self._update_status("INACTIVE", TEXT_MUTED, BORDER_IDLE, "--", "--", "--")
         self.preview_widget.set_frame(None, "Camera Preview Off\n\nClick Activate Tracking to start")
@@ -840,6 +935,8 @@ class LookAwayWindow(QMainWindow):
             f"<span style='color:{y_color};'>Yaw: {yaw_str}°</span>"
         )
         self.media_value.setText(player_str)
+        if self.tray_icon is not None:
+            self.tray_icon.setToolTip(f"LookAway Pause — {badge_text}")
 
     def _update_ui_frame(
         self,
@@ -871,14 +968,29 @@ class LookAwayWindow(QMainWindow):
             self.preview_widget.set_frame(None, "Camera Preview Hidden")
 
     def closeEvent(self, event) -> None:
+        if (
+            not self._really_quit
+            and self.tray_icon is not None
+            and self.tray_icon.isVisible()
+        ):
+            event.ignore()
+            self._hide_to_tray()
+            return
+
         self.stop_event.set()
         if self.worker_thread is not None and self.worker_thread.is_alive():
             self.worker_thread.join(timeout=1.5)
+        if self.tray_icon is not None:
+            self.tray_icon.hide()
         super().closeEvent(event)
 
 
 def main() -> int:
     app = QApplication(sys.argv)
+    if ICON_PATH.exists():
+        app.setWindowIcon(QIcon(str(ICON_PATH)))
+    if QSystemTrayIcon.isSystemTrayAvailable():
+        app.setQuitOnLastWindowClosed(False)
     app.setStyleSheet(APP_QSS)
     window = LookAwayWindow()
     window.show()
